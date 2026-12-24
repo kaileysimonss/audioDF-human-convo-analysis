@@ -75,18 +75,15 @@ src/
   detectors.py                # score clips with both detectors
   detectors_spec.md           # spec for detectors.py
   stats.py                    # shared within-speaker statistics (done)
-experiments/                  # one folder per research question
-  rq1_pauses/
-  rq2_fillers/
-  rq3_rate_pitch/
-  rq4_detector_agreement/     # uses the RQ1-3 results
+  analysis_spec.md            # spec for analysis.py: join the CSVs, run the tests, plot
+results/                      # all_tests.csv and one plot per research question
 ```
 
 The three CSVs in `data/processed/` are shared through git. Never commit Buckeye audio or transcripts: anyone who needs the clips should get their own corpus access, pull `clips.csv`, and run `sampling.py` to recreate them locally.
 
-Run order: `sampling`, then `features` and `detectors` (in either order), then RQ1-3, then RQ4. `src/stats.py` is done and tested in `tests/test_stats.py`. The other scripts are still placeholders.
+Run order: `sampling`, then `features` and `detectors` (in either order), then `analysis`, which covers all four research questions. `src/stats.py` is done and tested in `tests/test_stats.py`. `src/analysis.py` hasn't been written yet, and the other scripts are still placeholders.
 
-**Call `run_all` in `src/stats.py` once for the whole project**, with all four features and both detectors. It corrects for multiple testing (Holm) across the 8 tests in that one call, so running it separately for each research question would under-correct. Each experiment should read its rows from that shared result.
+**Call `run_all` in `src/stats.py` once for the whole project**, with all four features and both detectors. It corrects for multiple testing (Holm) across the 8 tests in that one call, so running it separately for each research question would under-correct. `src/analysis.py` should make that one call, save the table to `results/all_tests.csv`, and make every plot from it.
 
 ## Timeline
 
