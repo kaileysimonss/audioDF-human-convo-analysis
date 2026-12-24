@@ -39,7 +39,7 @@ We run two frozen audio deepfake detectors:
 
 Both detectors score the same clips.
 
-We use each model's continuous score, oriented so that higher means "more likely AI-generated." No model training or threshold tuning is needed.
+We use each model's continuous score, oriented so that higher means "more likely human." No model training or threshold tuning is needed.
 
 ### Analysis
 

@@ -21,7 +21,7 @@ Before the clips are ready, you can set up and test both models on any speech re
 | --- | --- | --- | --- |
 | `clip_id` | text | Same ID as in `clips.csv` | `s01_001` |
 | `detector` | text | Exactly `aasist` or `ssl` | `aasist` |
-| `score` | number | Continuous score; **higher = more likely AI-generated** | `-3.17` |
+| `score` | number | Continuous score; **higher = more likely human** | `3.17` |
 
 A clip with the wrong length or sample rate is an error (see rule 5). If a clip can't be scored for any other reason, keep its row, leave `score` blank and print the `clip_id`.
 
@@ -47,14 +47,14 @@ Read on Dec 23, 2026. Confirm each point in the version you download.
 | Output order | Index 0 = AI, index 1 = real | Index 0 = AI, index 1 = real |
 | Training data | ASVspoof 2019 LA | About 30 datasets, listed in `protocols/README.md` |
 
-- AASIST's own scoring script saves the *real* output, so its scores run opposite to ours.
+- Both models' own code treats higher as more likely real, the same direction we use, so don't flip the sign. AASIST's script saves only the real logit, though, and the `ssl` code reports probabilities. We save the difference in rule 2 for both.
 - In AASIST's `data_utils.py`, use the evaluation function `pad`, which returns a 64,600-sample clip unchanged. Don't use `pad_random`: it is for training, and fails on a clip of exactly that length.
 
 ## Rules
 
 1. **Frozen models only.** No training, fine-tuning, calibration or threshold tuning. Run in evaluation mode with gradients off.
-2. **Save the continuous score**, not a real/fake label. For both detectors, score = AI logit minus real logit, taken before any softmax. Softmax probabilities bunch up near 0 and 1, which hides differences between clips.
-3. **Confirm the logit order for each model**, both in its code and by scoring known real and known AI-generated recordings that are not study clips. The AI recordings should score higher.
+2. **Save the continuous score**, not a real/fake label. For both detectors, score = real logit minus AI logit, taken before any softmax. Softmax probabilities bunch up near 0 and 1, which hides differences between clips.
+3. **Confirm the logit order for each model**, both in its code and by scoring known real and known AI-generated recordings that are not study clips. The real recordings should score higher.
 4. **Follow each model's own preprocessing**, and add nothing to it. For `ssl`, use the steps in the AntiDeepfake repo. Don't trim silence, remove noise or change the volume in any other way: pauses are one of the things being studied.
 5. **Never pad, crop or resample.** Raise an error if a clip isn't exactly `CLIP_SAMPLES` long or isn't at `SAMPLE_RATE`. Also raise an error if `nb_samp` in AASIST's official config isn't equal to `CLIP_SAMPLES`.
 6. **Run locally.** Don't upload clips to an online detector: access to the corpus is restricted.
@@ -63,7 +63,7 @@ Read on Dec 23, 2026. Confirm each point in the version you download.
 ## Done when
 
 - [ ] Every clip in `clips.csv` has exactly one `aasist` row and one `ssl` row.
-- [ ] For both models, known AI-generated recordings score higher on average than known real ones.
+- [ ] For both models, known real recordings score higher on average than known AI-generated ones.
 - [ ] Scores vary between clips and aren't all bunched at one value.
 - [ ] The number of blank scores is printed for each detector.
 - [ ] Running it twice on the same machine gives the same scores, apart from tiny rounding differences.

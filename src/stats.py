@@ -2,7 +2,7 @@
 
 Each speaker contributes one OLS slope, and speakers are weighted equally.
 Clips are never pooled across speakers. Higher score = more likely
-AI-generated.
+human.
 """
 import numpy as np
 import pandas as pd
