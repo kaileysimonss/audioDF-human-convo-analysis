@@ -14,7 +14,7 @@ This project tests whether natural features of conversation (pauses, fillers, sp
 | --- | --- |
 | Do pauses affect how human a clip sounds to a detector? | Scores by the share of each clip spent in silent pauses of at least 200 ms |
 | Does saying "um" or "uh" matter? | Scores for clips with and without these fillers, with labels checked against the audio |
-| Do faster or steadier voices score differently? | Scores against words per second and pitch variation in semitones |
+| Do faster or steadier voices score differently? | Scores against speaking rate (words per second of speaking time, which leaves out silent pauses of at least 200 ms and "um"/"uh") and pitch variation in semitones |
 | Do both detectors show the same pattern? | Direction of each association across models, and how many speakers contributed |
 
 ## Study design
@@ -25,7 +25,8 @@ We use the Buckeye Corpus of conversational speech: 40 speakers from Columbus, O
 
 ### Sampling
 
-- Randomly select up to 20 non-overlapping four-second clips per speaker (at most 800 clips in total).
+- Randomly select up to 20 non-overlapping clips per speaker (at most 800 clips in total).
+- Each clip is exactly 64,600 samples at 16 kHz (4.0375 seconds), the input length AASIST expects. Clips are never padded.
 - Keep pauses that occur within a turn.
 - Exclude interviewer speech and overlapping voices.
 
@@ -34,7 +35,9 @@ We use the Buckeye Corpus of conversational speech: 40 speakers from Columbus, O
 We run two frozen audio deepfake detectors:
 
 1. AASIST
-2. A self-supervised speech model (specific model to be decided)
+2. [wav2vec-large-anti-deepfake](https://huggingface.co/nii-yamagishilab/wav2vec-large-anti-deepfake), a self-supervised speech model trained for deepfake detection ([code](https://github.com/nii-yamagishilab/AntiDeepfake)). Backup: XLSR-SLS.
+
+Both detectors score the same clips.
 
 We use each model's continuous score, oriented so that higher means "more likely AI-generated." No model training or threshold tuning is needed.
 
@@ -52,6 +55,36 @@ We use each model's continuous score, oriented so that higher means "more likely
 ## Why this matters
 
 If a school questions a recorded assignment because of a detector score, who should have to prove the recording is genuine? We'll consider what evidence a school should seek before challenging a student.
+
+## Repository layout
+
+```
+data/                         # contents not committed
+  raw/                        # Buckeye audio and labels, never edited
+  clips/                      # sampled clips, about four seconds each
+  processed/                  # clips.csv, features.csv, scores.csv
+models/                       # weights not committed
+  aasist/
+  ssl/                        # wav2vec-large-anti-deepfake
+src/
+  config.py                   # paths and study constants
+  sampling.py                 # choose clips
+  sampling_spec.md            # spec for sampling.py
+  features.py                 # pauses, fillers, speaking rate, pitch
+  features_spec.md            # spec for features.py
+  detectors.py                # score clips with both detectors
+  detectors_spec.md           # spec for detectors.py
+  stats.py                    # shared within-speaker statistics (done)
+experiments/                  # one folder per research question
+  rq1_pauses/
+  rq2_fillers/
+  rq3_rate_pitch/
+  rq4_detector_agreement/     # uses the RQ1-3 results
+```
+
+Run order: `sampling`, then `features` and `detectors` (in either order), then RQ1-3, then RQ4. `src/stats.py` is done and tested in `tests/test_stats.py`. The other scripts are still placeholders.
+
+**Call `run_all` in `src/stats.py` once for the whole project**, with all four features and both detectors. It corrects for multiple testing (Holm) across the 8 tests in that one call, so running it separately for each research question would under-correct. Each experiment should read its rows from that shared result.
 
 ## Timeline
 

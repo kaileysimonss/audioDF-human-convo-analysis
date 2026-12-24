@@ -1,0 +1,18 @@
+# Buckeye Corpus material is access-restricted: never commit it
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# Model weights
+models/**
+!models/**/
+!models/**/.gitkeep
+
+# May contain transcript text; check the corpus license before un-ignoring
+label_check.csv
+
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.DS_Store
