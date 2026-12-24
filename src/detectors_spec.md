@@ -83,7 +83,7 @@ Run on Dec 24, 2026, with public recordings that are not study clips: a random s
 
 | Test set | Clips (real / AI) | `aasist` real | `aasist` AI | `aasist` AUC | `ssl` real | `ssl` AI | `ssl` AUC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ASVspoof 2019 LA (eval) | 21 / 30 | 11.30 | -7.74 | 1.00 | 7.25 | -10.03 | 1.00 |
+| ASVspoof 2019 LA (eval) | 20 / 30 | 11.34 | -7.74 | 1.00 | 7.21 | -10.03 | 1.00 |
 | In-the-Wild | 30 / 30 | -1.68 | -2.04 | **0.54** | 8.79 | -9.38 | 1.00 |
 
 - The logit order is confirmed for both models: index 1 is real.
