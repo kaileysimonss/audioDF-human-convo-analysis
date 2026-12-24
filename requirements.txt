@@ -2,3 +2,7 @@ numpy
 pandas
 statsmodels
 pytest
+soundfile
+torch
+transformers
+safetensors
