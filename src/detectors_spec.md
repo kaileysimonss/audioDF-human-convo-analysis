@@ -31,8 +31,12 @@ Use the paths in `src/config.py`: `CLIPS_CSV`, `CLIPS_DIR`, `SCORES_CSV`, `MODEL
 
 | Name in `scores.csv` | Model | Code | Checkpoint and version used |
 | --- | --- | --- | --- |
-| `aasist` | AASIST, official pretrained weights **(proposed)** | [clovaai/aasist](https://github.com/clovaai/aasist) | *fill in* |
-| `ssl` | [nii-yamagishilab/wav2vec-large-anti-deepfake](https://huggingface.co/nii-yamagishilab/wav2vec-large-anti-deepfake) | [nii-yamagishilab/AntiDeepfake](https://github.com/nii-yamagishilab/AntiDeepfake) | *fill in* |
+| `aasist` | AASIST, official pretrained weights **(proposed)** | [clovaai/aasist](https://github.com/clovaai/aasist) | [`models/weights/AASIST.pth`](https://github.com/clovaai/aasist/blob/a04c9863f63d44471dde8a6abcb3b082b07cd1d1/models/weights/AASIST.pth) at commit `a04c986` |
+| `ssl` | [nii-yamagishilab/wav2vec-large-anti-deepfake](https://huggingface.co/nii-yamagishilab/wav2vec-large-anti-deepfake) | [nii-yamagishilab/AntiDeepfake](https://github.com/nii-yamagishilab/AntiDeepfake) | [`model.safetensors`](https://huggingface.co/nii-yamagishilab/wav2vec-large-anti-deepfake/tree/7ccfcbb27d3098dafeb67596d4bb26e51e4627fc) at revision `7ccfcbb` (default variant, not NDA) |
+
+`python -m src.detectors --download` fetches both into `models/` (1.3 GB). `src/detectors.py` pins the full versions and SHA-256 hashes, and refuses to run with any other file.
+
+AASIST runs from its official code. `ssl` runs the same wav2vec 2.0 layers through `transformers`, because `fairseq` is hard to install. On 12 test clips, its scores matched the model card's own `fairseq` code to within 0.00004.
 
 **Backup for `ssl`:** [XLSR-SLS](https://github.com/QiShanZhang/SLSforASVspoof-2021-DF). Use it only if the first choice can't be made to run, and decide before scoring any study clips. If you switch, update this file and the README.
 
@@ -63,18 +67,32 @@ Read on Dec 23, 2026. Confirm each point in the version you download.
 ## Done when
 
 - [ ] Every clip in `clips.csv` has exactly one `aasist` row and one `ssl` row.
-- [ ] For both models, known real recordings score higher on average than known AI-generated ones.
+- [x] For both models, known real recordings score higher on average than known AI-generated ones.
 - [ ] Scores vary between clips and aren't all bunched at one value.
 - [ ] The number of blank scores is printed for each detector.
-- [ ] Running it twice on the same machine gives the same scores, apart from tiny rounding differences.
-- [ ] The checkpoint, download source and version are filled in for both models above.
-- [ ] AASIST's official config was checked and expects 64,600 samples.
-- [ ] A clip of the wrong length raises an error.
-- [ ] Buckeye is confirmed not to be in either detector's training data, including the speech used to pretrain the self-supervised model.
-- [ ] Any overlap between the two detectors' training sets is noted below.
+- [x] Running it twice on the same machine gives the same scores, apart from tiny rounding differences.
+- [x] The checkpoint, download source and version are filled in for both models above.
+- [x] AASIST's official config was checked and expects 64,600 samples.
+- [x] A clip of the wrong length raises an error.
+- [x] Buckeye is confirmed not to be in either detector's training data, including the speech used to pretrain the self-supervised model.
+- [x] Any overlap between the two detectors' training sets is noted below.
+
+## Test on known recordings
+
+Run on Dec 24, 2026, with public recordings that are not study clips: a random sample of utterances at least 64,600 samples long, cut to that length. Mean score (real logit minus AI logit), and AUC (1 = perfect separation, 0.5 = chance):
+
+| Test set | Clips (real / AI) | `aasist` real | `aasist` AI | `aasist` AUC | `ssl` real | `ssl` AI | `ssl` AUC |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ASVspoof 2019 LA (eval) | 21 / 30 | 11.30 | -7.74 | 1.00 | 7.25 | -10.03 | 1.00 |
+| In-the-Wild | 30 / 30 | -1.68 | -2.04 | **0.54** | 8.79 | -9.38 | 1.00 |
+
+- The logit order is confirmed for both models: index 1 is real.
+- **AASIST barely separated real from AI speech on In-the-Wild** (60 clips, so the AUC is approximate). Its scores on Buckeye may say little about how human a clip sounds, so report this limit with RQ1-4.
+- The ASVspoof 2019 LA evaluation set is in the `ssl` training data, so that row is not an independent test of `ssl`.
+- Repeat runs on the same machine gave identical scores (all 110 clips for `aasist`, 13 for `ssl`).
 
 ## Training data notes
 
-- **Buckeye:** not in the AntiDeepfake training table, and not part of ASVspoof 2019 LA, whose real speech comes from VCTK. Still to check: the pretraining data for `ssl`. The model page and the repo's config name different wav2vec 2.0 base models, so find out which was used.
+- **Buckeye:** not in the AntiDeepfake training table, and not part of ASVspoof 2019 LA, whose real speech comes from VCTK. Not in the pretraining data for `ssl` either. The model page and the repo name different wav2vec 2.0 base models, so we compared weights: four tensors that the detector training never updates are identical to those in [wav2vec2-large-robust](https://huggingface.co/facebook/wav2vec2-large-robust) (the base the repo names), and differ from those in `wav2vec2-large-lv60`. `wav2vec2-large-robust` was pretrained on Libri-Light, CommonVoice, Switchboard and Fisher. The last two are American conversational telephone speech, so `ssl` has seen speech in a style similar to Buckeye's.
 - **Overlap:** yes. The `ssl` training set includes ASVspoof 2019 LA (train and evaluation sets), which AASIST was trained on, plus several other datasets built from VCTK. If both detectors show the same pattern in RQ4, shared training data could be part of the reason. Report this.
 - **Backup model:** XLSR-SLS was also trained on ASVspoof 2019 LA, so switching would not remove the overlap.
