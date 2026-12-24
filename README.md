@@ -59,7 +59,7 @@ If a school questions a recorded assignment because of a detector score, who sho
 ## Repository layout
 
 ```
-data/                         # contents not committed
+data/                         # only the three processed CSVs are committed
   raw/                        # Buckeye audio and labels, never edited
   clips/                      # sampled clips, about four seconds each
   processed/                  # clips.csv, features.csv, scores.csv
@@ -81,6 +81,8 @@ experiments/                  # one folder per research question
   rq3_rate_pitch/
   rq4_detector_agreement/     # uses the RQ1-3 results
 ```
+
+The three CSVs in `data/processed/` are shared through git. Never commit Buckeye audio or transcripts: anyone who needs the clips should get their own corpus access, pull `clips.csv`, and run `sampling.py` to recreate them locally.
 
 Run order: `sampling`, then `features` and `detectors` (in either order), then RQ1-3, then RQ4. `src/stats.py` is done and tested in `tests/test_stats.py`. The other scripts are still placeholders.
 

@@ -2,6 +2,10 @@
 data/**
 !data/**/
 !data/**/.gitkeep
+# Shared result tables: IDs, times and numbers only, no audio or transcript text
+!data/processed/clips.csv
+!data/processed/features.csv
+!data/processed/scores.csv
 
 # Model weights
 models/**
