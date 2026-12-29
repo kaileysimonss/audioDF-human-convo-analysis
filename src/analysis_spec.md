@@ -62,14 +62,6 @@ Columns of `all_tests.csv`: `feature`, `detector`, `mean_effect`, `ci_low`, `ci_
 
 RQ4 has no p-value. One significant result and one non-significant result do not show that the detectors differ.
 
-## Before running: check the filler labels
-
-RQ2 needs the "um"/"uh" labels checked against the audio, by someone with corpus access.
-
-- **(proposed)** Listen to a random sample of clips with and without a filler label. Record `clip_id`, the label and what was heard in `data/processed/label_check.csv`, which git ignores.
-- Correct any errors in `features.csv`, and report how many were found.
-- Finish this before looking at the results.
-
 ## Reading the results
 
 - Use `p_holm`, not `p_raw` or the intervals, to say whether a result is significant.

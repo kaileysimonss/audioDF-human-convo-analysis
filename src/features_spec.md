@@ -43,7 +43,7 @@ Total silent-pause time in the clip, divided by `CLIP_SECONDS`.
 
 - Don't count words that merely contain those letters, or responses such as "uh-huh".
 - **(proposed)** Assign a filler to the clip that contains its midpoint.
-- These labels are later checked against the audio for RQ2, so a list of the fillers found, with their times, is a useful extra.
+- These labels come from the corpus's own transcripts and are not checked against the audio. A list of the fillers found, with their times, is a useful extra.
 
 ### `words_per_sec`
 

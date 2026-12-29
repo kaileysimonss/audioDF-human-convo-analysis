@@ -13,7 +13,7 @@ This project tests whether natural features of conversation (pauses, fillers, sp
 | Research question | What we'll measure |
 | --- | --- |
 | Do pauses affect how human a clip sounds to a detector? | Scores by the share of each clip spent in silent pauses of at least 200 ms |
-| Does saying "um" or "uh" matter? | Scores for clips with and without these fillers, with labels checked against the audio |
+| Does saying "um" or "uh" matter? | Scores for clips with and without these fillers, using the corpus's own transcripts |
 | Do faster or steadier voices score differently? | Scores against speaking rate (words per second of speaking time, which leaves out silent pauses of at least 200 ms and "um"/"uh") and pitch variation in semitones |
 | Do both detectors show the same pattern? | Direction of each association across models, and how many speakers contributed |
 
