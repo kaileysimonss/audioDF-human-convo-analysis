@@ -53,6 +53,17 @@ For each speaker:
 - How interviewer speech, silence, noise and laughter are labeled.
 - Whether the labels mark overlapping voices. If not, listen to a sample of clips to find out how often overlap gets through, and tell the team.
 
+## How the code settles these
+
+From the [corpus manual](https://buckeyecorpus.osu.edu/sites/default/files/2022-05/BuckeyeCorpusmanual.pdf). **Not yet checked against the real files.** The label parser is in `src/corpus.py`.
+
+- **Run it:** put the speaker zips (`s01.zip`, ...) or unpacked files in `data/raw/`, then run `python -m src.sampling`. It stops if any of the 40 speakers is missing, unless given `--allow-partial`.
+- **Interviewer:** `<IVER>` labels in `.words` end a turn. So do `{B_THIRD_SPKR}` ... `{E_THIRD_SPKR}`.
+- **Overlap:** `<IVER_overlap-start>` and `<IVER_overlap-end>` in `.log` are read as points in time, and the span between them ends a turn. A marker without a partner excludes everything up to the next marker (or back to the previous one). The number of these is printed.
+- **Skipped windows:** any that touch `<EXCLUDE...>`, `<UNKNOWN>`, a tag the manual doesn't list, or labels whose times run backwards. Audio outside `{B_TRANS}` ... `{E_TRANS}` is never used.
+- **"No words":** a window with only "um" or "uh" is kept, so that clips aren't selected on fillers.
+- **Randomness:** each speaker has their own random stream from `RANDOM_SEED` and the speaker number. Clips are numbered in recording order.
+
 ## Done when
 
 - [ ] Every row in `clips.csv` has a matching WAV file, and every WAV file has a row.

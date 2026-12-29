@@ -74,6 +74,13 @@ Any fixed reference works, because it cancels out in the standard deviation.
 - **(proposed)** Set the pitch search range per speaker. The range may be chosen from the speaker's other speech, but the pitch values come only from the clip. A poor range causes octave jumps, which inflate this measure.
 - **(proposed)** Leave the value blank if the clip has less than 0.5 seconds of voiced speech.
 
+## How the code settles these
+
+- **Pauses:** only `<SIL>` labels count. Touching `<SIL>` labels are one pause.
+- **Fillers:** "um", "uh", and tagged versions such as `<EXT-um>`. The corpus also uses "ah", "mm" and "hm" for hesitations; these count as words. Fillers found are listed in `data/processed/fillers.csv`, which git ignores.
+- **Words:** words inside tags such as `<LAUGH-yeah>` count. A cut-off or mispronounced word counts as one word.
+- **Pitch:** Praat autocorrelation, every 10 ms. The range per speaker is 0.75 x the first quartile to 1.5 x the third quartile of pitch across that speaker's clips, from a first pass at 60-600 Hz. The SD is the population SD.
+
 ## Done when
 
 - [ ] `features.csv` has the same set of `clip_id` values as `clips.csv`, with no duplicates.
