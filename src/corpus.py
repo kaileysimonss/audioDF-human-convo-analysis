@@ -11,8 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RECORDING = re.compile(r"(s\d{2})\d{2}[ab]")
-TAG = re.compile(r"<\s*([A-Za-z]+)(?:[-_:\s]+([^>]*?))?\s*>?$")
+TAG = re.compile(r"<\s*([A-Za-z]+)(?:[-_:=\s]+([^>]*?))?\s*>?$")
 OVERLAP = re.compile(r"iver.?overlap.*?(start|end)", re.I)
+THIRD_TALKER = re.compile(r"[{<]?\s*([BE]_THIRD_SPKR)", re.I)
+# Freehand notes in a .log, such as "iver overlap" or "m+w overlap>"
+VOICE_NOTE = re.compile(r"\biver\b|overlap|spkr", re.I)
 # Tags that can wrap a word the speaker said, such as <LAUGH-yeah>
 WORD_TAGS = {"LAUGH", "NOISE", "VOCNOISE", "EXT", "HES", "CUTOFF", "ERROR"}
 KNOWN_TAGS = WORD_TAGS | {"SIL", "IVER", "EXCLUDE", "UNKNOWN", "MISALIGNED",
@@ -29,6 +32,9 @@ class Label:
     @property
     def tag(self):
         """SIL for <SIL>, LAUGH for <LAUGH-yeah>, None for an ordinary word."""
+        third = THIRD_TALKER.match(self.text)
+        if third:
+            return third[1].upper()
         if self.text.startswith("{"):
             return self.text.split("}")[0].strip("{ ").upper()
         if self.text.startswith("<"):
@@ -50,10 +56,15 @@ class Label:
             return [f"{tag.lower()}:{content or ''}"]
         return [word for word in re.split(r"[_\s]+", (content or "").lower()) if word]
 
-    @property
-    def is_filler(self):
+    def split(self):
+        """One (word, start, end) per spoken word.
+
+        <LAUGH-you_know> has one time span for two words, so they share it equally.
+        """
         words = self.spoken
-        return bool(words) and all(word in FILLERS for word in words)
+        step = (self.end - self.start) / max(len(words), 1)
+        return [(word, self.start + i * step, self.start + (i + 1) * step)
+                for i, word in enumerate(words)]
 
 
 @dataclass(frozen=True)
@@ -102,13 +113,14 @@ def read_labels(path):
 
 
 def unpack(raw_dir):
-    """Extract any speaker zips (s01.zip, holding s0101a.zip, ...) into raw_dir/s01/."""
+    """Extract any zips (s01.zip or s0101a.zip) into raw_dir/s01/, skipping files already there."""
+    present = {path.name for path in raw_dir.rglob("s*.*")}
     for archive in sorted(raw_dir.rglob("*.zip")):
         with zipfile.ZipFile(archive) as outer:
-            _extract(outer, raw_dir)
+            _extract(outer, raw_dir, present)
 
 
-def _extract(archive, raw_dir):
+def _extract(archive, raw_dir, present):
     for member in archive.infolist():
         name = Path(member.filename).name
         match = RECORDING.match(name)
@@ -116,10 +128,10 @@ def _extract(archive, raw_dir):
             continue
         if name.endswith(".zip"):
             with zipfile.ZipFile(io.BytesIO(archive.read(member))) as inner:
-                _extract(inner, raw_dir)
+                _extract(inner, raw_dir, present)
         elif Path(name).suffix in {".wav", ".words", ".phones", ".log", ".txt"}:
             target = raw_dir / match[1] / name
-            if not target.exists():
+            if name not in present:
                 target.parent.mkdir(exist_ok=True)
                 partial = target.with_name(target.name + ".part")
                 partial.write_bytes(archive.read(member))
@@ -175,9 +187,12 @@ def other_voices(words, log, end_of_recording):
     spans = [(label.start, label.end) for label in words if label.tag == "IVER"]
     overlap = [(label.end, OVERLAP.search(label.text)[1].lower())
                for label in log if OVERLAP.search(label.text)]
-    # Plain <IVER> notes in the log are spans, like those in .words
+    # Short notes about other voices cover the span they end, like labels in .words.
+    # Long comments only quote the transcript.
     spans += [(label.start, label.end) for label in log
-              if label.tag == "IVER" and not OVERLAP.search(label.text)]
+              if VOICE_NOTE.search(label.text) and len(label.text) < 40
+              and not OVERLAP.search(label.text) and not THIRD_TALKER.match(label.text)
+              and "noise" not in label.text.lower()]
     unpaired = 0
     third = [[(label.end, "start" if label.tag == "B_THIRD_SPKR" else "end")
               for label in labels if label.tag in {"B_THIRD_SPKR", "E_THIRD_SPKR"}]
@@ -190,8 +205,12 @@ def other_voices(words, log, end_of_recording):
 
 
 def untranscribed(words, end_of_recording):
-    """Spans outside {B_TRANS} ... {E_TRANS}, where voices aren't labeled."""
-    spans, closed_at = [], 0.0
+    """Spans outside {B_TRANS} ... {E_TRANS}, where voices aren't labeled.
+
+    s0503b and s1801a have no usable {B_TRANS}; their labels start at 0.
+    """
+    spans = []
+    closed_at = 0.0 if any(label.tag == "B_TRANS" for label in words) else None
     for label in words:
         if label.tag == "B_TRANS" and closed_at is not None:
             spans.append((closed_at, label.end))

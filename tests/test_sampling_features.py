@@ -9,7 +9,7 @@ import soundfile as sf
 
 from src import features, sampling
 from src.config import CLIP_SAMPLES, CLIP_SECONDS, SAMPLE_RATE
-from src.corpus import Label, find_recordings, other_voices, read_labels, untranscribed
+from src.corpus import FILLERS, Label, find_recordings, other_voices, read_labels, untranscribed
 
 HEADER = "signal x\ntype 0\ncolor 121\nseparator ;\nnfields 1\n#\n"
 
@@ -64,9 +64,12 @@ def test_label_parsing():
     assert label("<IVER-hello>").spoken == []
     assert label("<IVER_overlap-start>").tag == "IVER"
     assert len(label("<CUTOFF-thi=this>").spoken) == 1
-    assert label("um").is_filler and label("<EXT-uh>").is_filler
+    assert label("<LAUGH=yeah>").spoken == ["yeah"]
+    assert label("B_THIRD_SPKR}").tag == "B_THIRD_SPKR"
+    assert label("<LAUGH=uh_that's>").split() == [("uh", 0, 0.5), ("that's", 0.5, 1)]
+    assert label("um").spoken == ["um"] and label("<EXT-uh>").spoken == ["uh"]
     for text in ("uh-huh", "um-hum", "umbrella", "<CUTOFF-um=umbrella>", "<SIL>"):
-        assert not label(text).is_filler
+        assert not FILLERS & set(label(text).spoken)
 
 
 def test_backwards_and_negative_times(tmp_path):
@@ -78,6 +81,16 @@ def test_backwards_and_negative_times(tmp_path):
 def test_unpaired_overlap_marker_excludes_the_rest(tmp_path):
     log = parse(tmp_path, [(5, "<IVER_overlap-start>")])
     assert other_voices([], log, 60) == ([(5, 60)], 1)
+
+
+def test_freehand_overlap_note_excludes_its_span(tmp_path):
+    log = parse(tmp_path, [(5, "<VOICE=modal>"), (6, "iver overlap"), (9, "noise overlap")])
+    assert other_voices([], log, 60) == ([(5, 6)], 0)
+
+
+def test_missing_transcription_start(tmp_path):
+    labels = parse(tmp_path, [(5, "a"), (6, "{E_TRANS}")])
+    assert untranscribed(labels, 10) == [(5, 10)]
 
 
 def test_untranscribed_ends(tmp_path):
@@ -160,7 +173,7 @@ def test_label_features(tmp_path):
     values, found = features.label_features(words, 10, 10 + CLIP_SECONDS)
     pauses = 0.5 + 0.6  # the two adjacent labels are one pause
     assert values["pause_share"] == pytest.approx(pauses / CLIP_SECONDS)
-    assert values["has_filler"] == 1 and [f.text for f in found] == ["um"]
+    assert values["has_filler"] == 1 and [f[0] for f in found] == ["um"]
     assert values["words_per_sec"] == pytest.approx(3 / (CLIP_SECONDS - pauses - 0.35))
 
 

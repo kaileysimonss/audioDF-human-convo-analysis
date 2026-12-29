@@ -20,7 +20,7 @@ from src.config import (
     CLIP_SAMPLES, CLIP_SECONDS, CLIPS_CSV, CLIPS_DIR, FEATURES_CSV, MIN_PAUSE_SECONDS, RAW_DIR,
     SAMPLE_RATE,
 )
-from src.corpus import find_recordings
+from src.corpus import FILLERS, find_recordings
 
 FEATURES = ["pause_share", "has_filler", "words_per_sec", "pitch_sd_semitones"]
 MIN_SPEAKING_SECONDS = 1.0
@@ -56,15 +56,15 @@ def silent_pauses(words, start, end):
 
 def label_features(words, start, end):
     """Return ({feature: value}, [fillers found]) from the word labels."""
-    def midpoint_inside(label):
-        return start <= (label.start + label.end) / 2 < end
+    def midpoint_inside(piece):
+        return start <= (piece[1] + piece[2]) / 2 < end
 
+    spoken = [piece for label in words for piece in label.split()]
     pause_seconds = sum(silent_pauses(words, start, end))
-    fillers = [label for label in words if label.is_filler]
-    filler_seconds = sum(max(0.0, min(f.end, end) - max(f.start, start)) for f in fillers)
+    fillers = [piece for piece in spoken if piece[0] in FILLERS]
+    filler_seconds = sum(max(0.0, min(f[2], end) - max(f[1], start)) for f in fillers)
     found = [f for f in fillers if midpoint_inside(f)]
-    n_words = sum(len(label.spoken) for label in words
-                  if not label.is_filler and midpoint_inside(label))
+    n_words = sum(piece[0] not in FILLERS and midpoint_inside(piece) for piece in spoken)
     speaking_seconds = CLIP_SECONDS - pause_seconds - filler_seconds
     return {
         "pause_share": min(pause_seconds / CLIP_SECONDS, 1.0),
@@ -118,10 +118,10 @@ def run(raw_dir=RAW_DIR, clips_dir=CLIPS_DIR, clips_csv=CLIPS_CSV, features_csv=
             values["pitch_sd_semitones"] = pitch_sd(audio[clip.clip_id], *ranges[speaker])
             rows[clip.clip_id] = {"clip_id": clip.clip_id, **values}
             all_fillers += [{
-                "clip_id": clip.clip_id, "filler": " ".join(f.spoken),
-                "start_in_clip": round(f.start - clip.start, 3),
-                "end_in_clip": round(f.end - clip.start, 3),
-            } for f in fillers]
+                "clip_id": clip.clip_id, "filler": word,
+                "start_in_clip": round(begin - clip.start, 3),
+                "end_in_clip": round(end - clip.start, 3),
+            } for word, begin, end in fillers]
 
     features = pd.DataFrame([rows[clip_id] for clip_id in clips["clip_id"]],
                             columns=["clip_id", *FEATURES])
