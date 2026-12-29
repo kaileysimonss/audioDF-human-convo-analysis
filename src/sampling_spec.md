@@ -55,13 +55,15 @@ For each speaker:
 
 ## How the code settles these
 
-From the [corpus manual](https://buckeyecorpus.osu.edu/sites/default/files/2022-05/BuckeyeCorpusmanual.pdf). **Not yet checked against the real files.** The label parser is in `src/corpus.py`.
+From the [corpus manual](https://buckeyecorpus.osu.edu/sites/default/files/2022-05/BuckeyeCorpusmanual.pdf). Checked against all 255 recordings. The label parser is in `src/corpus.py`.
 
 - **Run it:** put the speaker zips (`s01.zip`, ...) or unpacked files in `data/raw/`, then run `python -m src.sampling`. It stops if any of the 40 speakers is missing, unless given `--allow-partial`.
+- **Recordings:** all are already 16 kHz mono, so nothing is resampled.
 - **Interviewer:** `<IVER>` labels in `.words` end a turn. So do `{B_THIRD_SPKR}` ... `{E_THIRD_SPKR}`.
-- **Overlap:** `<IVER_overlap-start>` and `<IVER_overlap-end>` in `.log` are read as points in time, and the span between them ends a turn. A marker without a partner excludes everything up to the next marker (or back to the previous one). The number of these is printed.
-- **Skipped windows:** any that touch `<EXCLUDE...>`, `<UNKNOWN>`, a tag the manual doesn't list, or labels whose times run backwards. Audio outside `{B_TRANS}` ... `{E_TRANS}` is never used.
+- **Overlap:** `<IVER_overlap-start>` and `<IVER_overlap-end>` in `.log` are read as points in time, and the span between them ends a turn. A marker without a partner excludes everything up to the next marker (or back to the previous one). There are 103 of these. Median overlap is 0.4 seconds. Short freehand notes such as "iver overlap" also count. Whether any overlap goes unmarked still has to be checked by listening.
+- **Skipped windows:** any that touch `<EXCLUDE...>`, `<UNKNOWN>`, a tag the manual doesn't list, or labels whose times run backwards. Audio outside `{B_TRANS}` ... `{E_TRANS}` is never used, except that s0503b and s1801a have no usable `{B_TRANS}` and start at 0.
 - **"No words":** a window with only "um" or "uh" is kept, so that clips aren't selected on fillers.
+- **Result:** 800 clips, 20 from each of the 40 speakers. The fewest eligible windows for one speaker is 188.
 - **Randomness:** each speaker has their own random stream from `RANDOM_SEED` and the speaker number. Clips are numbered in recording order.
 
 ## Done when

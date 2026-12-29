@@ -202,6 +202,13 @@ def test_pitch_sd(hz):
     assert result == pytest.approx(4 / np.sqrt(2), rel=0.05)
 
 
+def test_creaky_voice_does_not_widen_the_pitch_range():
+    clear = features.pitch_range([glide(2, 190)] * 2)
+    with_creak = features.pitch_range([glide(2, 190)] * 2 + [glide(1, 80)])
+    assert with_creak == pytest.approx(clear, rel=0.05)
+    assert with_creak[0] > 100
+
+
 def test_mostly_unvoiced_clip_is_blank():
     clip = glide(2)
     clip[int(0.4 * SAMPLE_RATE):] = 0

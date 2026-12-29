@@ -27,6 +27,7 @@ MIN_SPEAKING_SECONDS = 1.0
 MIN_VOICED_SECONDS = 0.5
 PITCH_STEP = 0.01  # seconds between pitch frames
 WIDE_PITCH_RANGE = (60.0, 600.0)  # Hz, first pass
+MAIN_CLUSTER = 7.0  # semitones
 
 
 def read_clip(path):
@@ -85,12 +86,19 @@ def voiced_pitch(audio, floor, ceiling):
 def pitch_range(clips):
     """Return a speaker's (floor, ceiling) in Hz, from a wide first pass over their clips.
 
-    0.75 x the first quartile and 1.5 x the third (Hirst's two-pass method).
+    0.75 x the first quartile and 1.5 x the third (Hirst's two-pass method). The
+    quartiles use only pitch within MAIN_CLUSTER semitones of the most common
+    value. Otherwise creaky voice, an octave or so lower, widens the range enough
+    to let octave jumps in.
     """
     hz = np.concatenate([voiced_pitch(audio, *WIDE_PITCH_RANGE) for audio in clips])
     if len(hz) == 0:
         return WIDE_PITCH_RANGE
-    low, high = np.percentile(hz, [25, 75])
+    semitones = 12 * np.log2(hz / 100)
+    grid = np.arange(semitones.min(), semitones.max() + 0.1, 0.1)
+    near = [(np.abs(semitones - center) <= 1.5).sum() for center in grid]
+    mode = grid[int(np.argmax(near))]
+    low, high = np.percentile(hz[np.abs(semitones - mode) <= MAIN_CLUSTER], [25, 75])
     return max(0.75 * low, 50.0), 1.5 * high
 
 
