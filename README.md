@@ -68,6 +68,7 @@ models/                       # weights not committed
   ssl/                        # wav2vec-large-anti-deepfake
 src/
   config.py                   # paths and study constants
+  corpus.py                   # read corpus labels, used by sampling.py and features.py
   sampling.py                 # choose clips
   sampling_spec.md            # spec for sampling.py
   features.py                 # pauses, fillers, speaking rate, pitch
@@ -81,7 +82,7 @@ results/                      # all_tests.csv and one plot per research question
 
 The three CSVs in `data/processed/` are shared through git. Never commit Buckeye audio or transcripts: anyone who needs the clips should get their own corpus access, pull `clips.csv`, and run `sampling.py` to recreate them locally.
 
-Run order: `sampling`, then `features` and `detectors` (in either order), then `analysis`, which covers all four research questions. `src/stats.py` is done and tested in `tests/test_stats.py`. `src/analysis.py` hasn't been written yet, and `sampling.py` and `features.py` are still placeholders. `src/detectors.py` is ready: run `python -m src.detectors --download` once to fetch the models, then `python -m src.detectors`.
+Run order: `sampling`, then `features` and `detectors` (in either order), then `analysis`, which covers all four research questions. `src/stats.py` is done and tested in `tests/test_stats.py`. `src/analysis.py` hasn't been written yet. `src/sampling.py` and `src/features.py` have been run on the full corpus, and `clips.csv` and `features.csv` are committed. Nobody has listened to the clips yet. `src/detectors.py` is ready: run `python -m src.detectors --download` once to fetch the models, then `python -m src.detectors`.
 
 **Call `run_all` in `src/stats.py` once for the whole project**, with all four features and both detectors. It corrects for multiple testing (Holm) across the 8 tests in that one call, so running it separately for each research question would under-correct. `src/analysis.py` should make that one call, save the table to `results/all_tests.csv`, and make every plot from it.
 

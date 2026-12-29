@@ -6,3 +6,5 @@ soundfile
 torch
 transformers
 safetensors
+scipy
+praat-parselmouth
